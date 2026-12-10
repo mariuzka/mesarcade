@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, Callable, Literal
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Literal
 
 import arcade
 import matplotlib
 import matplotlib.colors
 import networkx as nx
 
+from mesarcade import styles
 from mesarcade.utils import parse_color
 
 if TYPE_CHECKING:
@@ -432,6 +434,7 @@ class NetworkCellArtists(Artist):
         networkx_layout: Layout function from networkx (e.g., spring_layout).
         get_population: Callable returning the cell collection from model.
         get_xy_position: Callable returning (x, y) position for a cell.
+            Defaults to the position of the cell in the network layout.
     """
 
     def __init__(
@@ -450,9 +453,7 @@ class NetworkCellArtists(Artist):
         dynamic_population: bool = True,
         networkx_layout: Callable[..., dict[Any, Any]] = nx.spring_layout,
         get_population: Callable[[mesa.Model], Any] = lambda model: model.grid,
-        get_xy_position: Callable[[Any], tuple[float, float]] = lambda cell: (
-            cell._MESARCADE_NETWORK_POSITION
-        ),
+        get_xy_position: Callable[[Any], tuple[float, float]] | None = None,
     ) -> None:
         super().__init__(
             get_xy_position=get_xy_position,
@@ -471,6 +472,12 @@ class NetworkCellArtists(Artist):
             get_population=get_population,
         )
         self.networkx_layout = networkx_layout
+        self.node_positions = {}
+        if get_xy_position is None:
+            self.get_xy_position = self._get_cell_position
+
+    def _get_cell_position(self, cell):
+        return self.node_positions[cell.coordinate]
 
     def _get_node_positions(self):
         self.layout_positions = self.networkx_layout(self.model.grid.G)
@@ -490,10 +497,13 @@ class NetworkCellArtists(Artist):
         self.figure.cell_width = self.node_size
         self.figure.cell_height = self.node_size
 
-        for i, cell in enumerate(self.model.grid):
-            cell._MESARCADE_NETWORK_POSITION = self.layout_positions[i]
-            cell._MESARCADE_NETWORK_POSITION[0] /= self.max_x_node_position
-            cell._MESARCADE_NETWORK_POSITION[1] /= self.max_y_node_position
+        # normalized layout positions by node. They are stored here and not on
+        # the cells, because mesa's cells do not allow new attributes (__slots__).
+        max_x = self.max_x_node_position or 1
+        max_y = self.max_y_node_position or 1
+        self.node_positions = {
+            node: (x / max_x, y / max_y) for node, (x, y) in self.layout_positions.items()
+        }
 
     def setup2(self):
         self._get_node_positions()
@@ -507,15 +517,15 @@ class NetworkCellArtists(Artist):
     def draw(self):
         edges = self.model.grid.G.edges()
         for u, v in edges:
-            node_u_pos = self.layout_positions[u]
-            node_v_pos = self.layout_positions[v]
+            node_u_pos = self.node_positions[u]
+            node_v_pos = self.node_positions[v]
 
             node_u_pos = [self.scale_x(node_u_pos[0]), self.scale_y(node_u_pos[1])]
             node_v_pos = [self.scale_x(node_v_pos[0]), self.scale_y(node_v_pos[1])]
 
             arcade.draw_line_strip(
                 [node_u_pos, node_v_pos],
-                color=arcade.color.BLACK,
+                color=styles.EDGE,
                 line_width=max(1, self.node_size / 5),
             )
 
@@ -543,6 +553,7 @@ class NetworkAgentArtists(NetworkCellArtists):
         networkx_layout: Layout function from networkx (e.g., spring_layout).
         get_population: Callable returning the agent collection from model.
         get_xy_position: Callable returning (x, y) position for an agent.
+            Defaults to the position of the agent's cell in the network layout.
     """
 
     def __init__(
@@ -561,9 +572,7 @@ class NetworkAgentArtists(NetworkCellArtists):
         dynamic_population: bool = True,
         networkx_layout: Callable[..., dict[Any, Any]] = nx.spring_layout,
         get_population: Callable[[mesa.Model], Any] = lambda model: model.agents,
-        get_xy_position: Callable[[Any], tuple[float, float]] = lambda agent: (
-            agent.cell._MESARCADE_NETWORK_POSITION
-        ),
+        get_xy_position: Callable[[Any], tuple[float, float]] | None = None,
     ) -> None:
         super().__init__(
             get_xy_position=get_xy_position,
@@ -582,3 +591,8 @@ class NetworkAgentArtists(NetworkCellArtists):
             get_population=get_population,
         )
         self.networkx_layout = networkx_layout
+        if get_xy_position is None:
+            self.get_xy_position = self._get_agent_position
+
+    def _get_agent_position(self, agent):
+        return self.node_positions[agent.cell.coordinate]

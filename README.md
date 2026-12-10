@@ -124,6 +124,7 @@ The `Canvas` is the main window in which all components are placed.
 ```python
 canvas = mesar.Canvas(
     model_class=Schelling, # the mesa model
+    scenario_class=SchellingScenario, # the model's scenario, if it has one
     plots=[space, happy_plot], # all plots
     controllers=[density, minority_pc, homophily, width, height], # all controllers
 )
@@ -138,7 +139,7 @@ canvas.show()
 
 ```python
 import mesarcade as mesar
-from mesa.examples.basic.schelling.model import Schelling
+from mesa.examples.basic.schelling.model import Schelling, SchellingScenario
 
 # artists
 agents = mesar.CellAgentArtists(
@@ -166,6 +167,7 @@ height = mesar.NumController("height", 100, 10, 200, 10)
 # gui window
 canvas = mesar.Canvas(
     model_class=Schelling,
+    scenario_class=SchellingScenario,
     plots=[space, happy_plot],
     value_displays=[happy_value],
     controllers=[density, minority_pc, homophily, width, height],

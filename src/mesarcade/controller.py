@@ -6,8 +6,9 @@ import arcade
 import arcade.gui
 import arcade.gui.widgets.text
 
-from mesarcade.styles import create_button_style
+from mesarcade import styles
 from mesarcade.button import SmallButton
+from mesarcade.styles import create_button_style, create_slider_style
 
 
 def round_parameter_value(value, step):
@@ -115,10 +116,10 @@ class NumController(_Controller):
     def __init__(
         self,
         parameter_name: str,
-        parameter_value: float | int,
-        min_value: float | int,
-        max_value: float | int,
-        step: float | int,
+        parameter_value: float,
+        min_value: float,
+        max_value: float,
+        step: float,
         label: str | None = None,
         _target_object: Any = None,
     ) -> None:
@@ -154,7 +155,7 @@ class ControllerButton(SmallButton):
     def __init__(
         self,
         controller: _Controller,
-        controller_buttons: "NumControllerButtons",
+        controller_buttons: NumControllerButtons,
         renderer,
         parameter_name: str,
         increase=True,
@@ -168,7 +169,7 @@ class ControllerButton(SmallButton):
         self.step_digits = len(str(step))
         super().__init__(renderer=renderer)
         self.renderer.ui_groups.append(self)
-        self.text = "+" if self.increase else "-"
+        self.text = "+" if self.increase else "\u2212"  # minus sign
 
     def on_click(self, event):
         if self.parameter_name not in ["target_fps", "rendering_step"]:
@@ -182,11 +183,9 @@ class ControllerButton(SmallButton):
         new_parameter_value = current_value + self.step
         new_parameter_value = round_parameter_value(new_parameter_value, self.step)
 
-        if new_parameter_value > self.controller_buttons.max_value:
-            new_parameter_value = self.controller_buttons.max_value
+        new_parameter_value = min(new_parameter_value, self.controller_buttons.max_value)
 
-        if new_parameter_value < self.controller_buttons.min_value:
-            new_parameter_value = self.controller_buttons.min_value
+        new_parameter_value = max(new_parameter_value, self.controller_buttons.min_value)
 
         set_new_parameter_value(
             parameter_name=self.parameter_name,
@@ -259,6 +258,8 @@ class CatControllerButtons(_ControllerButtons):
         self.parameter_name = parameter_name
         self.parameter_value = value
         self.options = options
+        # the dropdown works with strings, this maps them back to the original values
+        self.options_by_text = {str(option): option for option in options}
         self.label = label
         self.target_object = self.renderer.model if target_object is None else target_object
 
@@ -268,16 +269,18 @@ class CatControllerButtons(_ControllerButtons):
             renderer=self.renderer,
         )
 
-        self.label = arcade.gui.widgets.text.UILabel(
+        FONT_SIZE = self.renderer.atomic_height * 0.5
+        self.label = self.renderer.text_layer.text(
             text=self.parameter_name if self.label is None else self.label,
-            text_color=arcade.color.BLACK,
-            font_size=int(self.renderer.atomic_height / 2),
-            font_name="arial",
+            x=0,
+            y=0,
+            font_size=FONT_SIZE,
+            color=styles.TEXT,
+            anchor_y="cap_center",
         )
-        FONT_SIZE = int(self.renderer.atomic_height / 2)
         primary_style = create_button_style(font_size=FONT_SIZE)
-        active_style = create_button_style(font_size=FONT_SIZE)
-        dropdown_style = create_button_style(font_size=FONT_SIZE)
+        active_style = create_button_style(font_size=FONT_SIZE, font_color=styles.TEXT)
+        dropdown_style = create_button_style(font_size=FONT_SIZE, font_color=styles.TEXT)
 
         self.dropdown = arcade.gui.UIDropdown(
             default=str(value),
@@ -289,6 +292,9 @@ class CatControllerButtons(_ControllerButtons):
             dropdown_style=dropdown_style,
         )
         self.dropdown.on_change = self.on_dropdown_change
+        self.renderer.text_layer.add_caption(
+            self.dropdown._default_button, font_size=FONT_SIZE, color=styles.TEXT
+        )
 
     def update(self):
         self.current_value = get_current_parameter_value(
@@ -301,7 +307,9 @@ class CatControllerButtons(_ControllerButtons):
         if self.parameter_name != "target_fps":
             self.target_object = self.renderer.model
 
-        new_parameter_value = dropdown_event.new_value
+        new_parameter_value = self.options_by_text.get(
+            dropdown_event.new_value, dropdown_event.new_value
+        )
 
         setattr(
             self.target_object,
@@ -313,12 +321,12 @@ class CatControllerButtons(_ControllerButtons):
         self.update()
 
     def add_to_anchor(self):
-        self.renderer.anchor.add(
-            self.label,
-            anchor_x="left",
-            anchor_y="top",
-            align_x=int(self.renderer.atomic_width),
-            align_y=int(self.align_y + self.renderer.atomic_height),
+        self.label.position = (
+            self.renderer.atomic_width,
+            self.renderer.window_height
+            + self.align_y
+            + self.renderer.atomic_height
+            - self.renderer.small_button_height / 2,
         )
         self.renderer.anchor.add(
             self.dropdown,
@@ -360,11 +368,14 @@ class NumControllerButtons(_ControllerButtons):
             renderer=self.renderer,
         )
 
-        self.label = arcade.gui.widgets.text.UILabel(
+        font_size = self.renderer.atomic_height * 0.5
+        self.label = self.renderer.text_layer.text(
             text=self.parameter_name if self.label is None else self.label,
-            text_color=arcade.color.BLACK,
-            font_size=int(self.renderer.atomic_height / 2),
-            font_name="arial",
+            x=0,
+            y=0,
+            font_size=font_size,
+            color=styles.TEXT,
+            anchor_y="cap_center",
         )
 
         self.increase_button = ControllerButton(
@@ -383,11 +394,14 @@ class NumControllerButtons(_ControllerButtons):
             increase=False,
             step=step,
         )
-        self.label_current_value = arcade.gui.widgets.text.UILabel(
+        self.label_current_value = self.renderer.text_layer.text(
             text=str(self.current_value),
-            text_color=arcade.color.BLACK,
-            font_size=int(self.renderer.atomic_height / 2),
-            font_name="arial",
+            x=0,
+            y=0,
+            font_size=font_size,
+            color=styles.NUMBER,
+            anchor_y="cap_center",
+            mono=True,
         )
         self.slider = arcade.gui.UISlider(
             value=self.parameter_value,
@@ -395,32 +409,9 @@ class NumControllerButtons(_ControllerButtons):
             max_value=self.max_value,
             step=self.step,
             width=self.renderer.atomic_width * 7,
+            style=create_slider_style(),
         )
         self.slider.on_change = self.on_slider_change
-
-        self.slider.style["normal"].bg = arcade.color.LIGHT_GRAY
-        self.slider.style["hover"].bg = arcade.color.LIGHT_GRAY
-        self.slider.style["press"].bg = arcade.color.LIGHT_GRAY
-
-        self.slider.style["normal"].filled_track = arcade.color.BATTLESHIP_GREY
-        self.slider.style["hover"].filled_track = arcade.color.BATTLESHIP_GREY
-        self.slider.style["press"].filled_track = arcade.color.BATTLESHIP_GREY
-
-        self.slider.style["normal"].filled_step = arcade.color.BLACK
-        self.slider.style["hover"].filled_step = arcade.color.BLACK
-        self.slider.style["press"].filled_step = arcade.color.BLACK
-
-        self.slider.style["normal"].unfilled_step = arcade.color.BLACK
-        self.slider.style["hover"].unfilled_step = arcade.color.BLACK
-        self.slider.style["press"].unfilled_step = arcade.color.BLACK
-
-        self.slider.style["normal"].border = arcade.color.BLACK
-        self.slider.style["hover"].border = arcade.color.BLACK
-        self.slider.style["press"].border = arcade.color.BLACK
-
-        self.slider.style["normal"].border_width = 2
-        self.slider.style["hover"].border_width = 3
-        self.slider.style["press"].border_width = 4
         self.update()
 
     def update(self):
@@ -450,14 +441,19 @@ class NumControllerButtons(_ControllerButtons):
 
     def add_to_anchor(self):
         ALIGN_X = self.renderer.atomic_width
-
-        self.renderer.anchor.add(
-            self.label,
-            anchor_x="left",
-            anchor_y="top",
-            align_x=ALIGN_X,
-            align_y=int(self.align_y + self.renderer.atomic_height),
+        row_center_y = (
+            self.renderer.window_height
+            + self.align_y
+            + self.renderer.atomic_height
+            - self.renderer.small_button_height / 2
         )
+
+        self.label.position = (ALIGN_X, row_center_y)
+        self.label_current_value.position = (
+            ALIGN_X + self.renderer.atomic_width * 6,
+            row_center_y,
+        )
+
         self.renderer.anchor.add(
             self.decrease_button,
             anchor_x="left",
@@ -469,14 +465,10 @@ class NumControllerButtons(_ControllerButtons):
             self.increase_button,
             anchor_x="left",
             anchor_y="top",
-            align_x=ALIGN_X + self.renderer.atomic_width * 4 + self.renderer.small_button_width,
-            align_y=self.align_y + self.renderer.atomic_height,
-        )
-        self.renderer.anchor.add(
-            self.label_current_value,
-            anchor_x="left",
-            anchor_y="top",
-            align_x=ALIGN_X + self.renderer.atomic_width * 6,
+            align_x=ALIGN_X
+            + self.renderer.atomic_width * 4
+            + self.renderer.small_button_width
+            + 3,
             align_y=self.align_y + self.renderer.atomic_height,
         )
         self.renderer.anchor.add(

@@ -48,7 +48,7 @@ classifiers = [
 [tool.poetry.dependencies]
 python = ">=3.12,<4.0"
 arcade = "^3.3.3"
-mesa = "^3.4.0"
+mesa = "^3.5.0"
 networkx = ">=3.6"
 numpy = ">=2.0.0"
 matplotlib = ">= 3.0.0"

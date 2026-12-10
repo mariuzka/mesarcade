@@ -1,6 +1,8 @@
-from mesa.examples.basic.boid_flockers.model import BoidFlockers
-import mesarcade as mesar
 from dataclasses import dataclass
+
+from mesa.examples.basic.boid_flockers.model import BoidFlockers, BoidsScenario
+
+import mesarcade as mesar
 
 
 @dataclass
@@ -19,6 +21,7 @@ def create_canvas():
     )
     canvas = mesar.Canvas(
         model_class=BoidFlockers,
+        scenario_class=BoidsScenario,
         controllers=[population_size_controller],
         _visible=False,
     )
