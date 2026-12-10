@@ -10,7 +10,7 @@ network = mesar.NetworkAgentArtists(
     color_map={
         0: "green",
         1: "red",
-        2: "blue",
+        2: "orange",
     },
 )
 
