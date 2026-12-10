@@ -13,7 +13,7 @@ from mesarcade.text import TextLayer
 class Renderer(arcade.View):
     def __init__(
         self,
-        model_class: type[mesa.model],
+        model_class: type[mesa.Model],
         figures: list,
         controllers: list,
         value_displays: list,
