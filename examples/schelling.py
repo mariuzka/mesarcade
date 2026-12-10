@@ -1,4 +1,4 @@
-from mesa.examples.basic.schelling.model import Schelling
+from mesa.examples.basic.schelling.model import Schelling, SchellingScenario
 
 import mesarcade as mesar
 
@@ -30,6 +30,7 @@ height = mesar.NumController("height", 100, 10, 200, 10)
 # gui window
 canvas = mesar.Canvas(
     model_class=Schelling,
+    scenario_class=SchellingScenario,
     plots=[space, happy_plot],
     value_displays=[happy_value],
     controllers=[density, minority_pc, homophily, width, height],

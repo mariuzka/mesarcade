@@ -1,8 +1,8 @@
 import networkx as nx
 from mesa.examples.advanced.sugarscape_g1mt.model import SugarscapeG1mt
-from mesa.examples.basic.boid_flockers.model import BoidFlockers
+from mesa.examples.basic.boid_flockers.model import BoidFlockers, BoidsScenario
 from mesa.examples.basic.conways_game_of_life.model import ConwaysGameOfLife
-from mesa.examples.basic.schelling.model import Schelling
+from mesa.examples.basic.schelling.model import Schelling, SchellingScenario
 from mesa.examples.basic.virus_on_network.model import VirusOnNetwork
 
 import mesarcade as mesar
@@ -39,6 +39,7 @@ def test_boid_flockers():
     # gui window
     canvas = mesar.Canvas(
         model_class=BoidFlockers,
+        scenario_class=BoidsScenario,
         plots=[space],
         controllers=[population_size, speed, vision, separation],
         _visible=False,
@@ -123,6 +124,7 @@ def test_schelling():
     # gui window
     canvas = mesar.Canvas(
         model_class=Schelling,
+        scenario_class=SchellingScenario,
         plots=[space, happy_plot],
         value_displays=[happy_value],
         controllers=[density, minority_pc, homophily, width, height],

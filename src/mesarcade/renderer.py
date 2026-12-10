@@ -22,6 +22,7 @@ class Renderer(arcade.View):
         target_fps: int,
         rendering_step: int,
         parameter_dict: dict | None,
+        scenario_class: type | None = None,
     ):
         super().__init__()
 
@@ -30,6 +31,7 @@ class Renderer(arcade.View):
         self.controllers = controllers
         self.value_displays = value_displays
         self.parameter_dict = {} if parameter_dict is None else parameter_dict
+        self.scenario_class = scenario_class
         self.window_width = window_width
         self.window_height = window_height
         self.target_fps = target_fps
@@ -101,7 +103,11 @@ class Renderer(arcade.View):
         self.parameter_dict.pop("rendering_step", None)
 
         # create a new model instance with the current parameter setting
-        self.model = self.model_class(**self.parameter_dict)
+        if self.scenario_class is not None:
+            scenario = self.scenario_class(**self.parameter_dict)
+            self.model = self.model_class(scenario=scenario)
+        else:
+            self.model = self.model_class(**self.parameter_dict)
 
         self.setup_figures()
         self.setup_value_displays()

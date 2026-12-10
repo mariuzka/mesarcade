@@ -1,4 +1,4 @@
-from mesa.examples.basic.boid_flockers.model import BoidFlockers
+from mesa.examples.basic.boid_flockers.model import BoidFlockers, BoidsScenario
 
 import mesarcade as mesar
 
@@ -20,6 +20,7 @@ separation = mesar.NumController("separation", 2, 1, 20, 1)
 # gui window
 canvas = mesar.Canvas(
     model_class=BoidFlockers,
+    scenario_class=BoidsScenario,
     plots=[space],
     controllers=[population_size, speed, vision, separation],
     theme="light",
